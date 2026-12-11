@@ -1,0 +1,3111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>さなタブ</title>
+<link rel="icon" type="image/png" href="./sanatabu_icon.png?v=99">
+<link rel="shortcut icon" type="image/png" href="./sanatabu_icon.png?v=99">
+<link rel="apple-touch-icon" href="./sanatabu_icon.png?v=99">
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Meiryo", "Hiragino Kaku Gothic ProN", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: #4158b8;
+    background-image: url('bg.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    overflow: hidden;
+  }
+
+  /* 起動画面 */
+  .boot-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background-color: #ffffff;
+    background-image: url('loading.png');
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .boot-progress-box {
+    position: absolute;
+    left: 43%;
+    top: 47%;
+    width: 31%;
+    max-width: 380px;
+    min-width: 240px;
+  }
+
+  .boot-bar-track {
+    width: 100%;
+    height: 28px;
+    background-color: rgba(255, 255, 255, 0.78);
+    border: 1px solid #94a3b8;
+    border-radius: 1px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+
+  .boot-bar-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(to bottom, #92d050 0%, #76b900 50%, #65a30d 100%);
+  }
+
+  .boot-status-text {
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #334155;
+    letter-spacing: 0.5px;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+
+  .app-container {
+    width: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  /* 上部ヘッダーバー */
+  .top-bar {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1920 / 165;
+    background-color: #0b3184;
+    background-image: url('header_bg.png');
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    flex-shrink: 0;
+  }
+
+  .header-white-slot {
+    position: absolute;
+    left: 21.6%;
+    width: 50.0%;
+    top: 16%;
+    height: 68%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px 0 12px;
+    color: #222222;
+  }
+
+  .date-badge {
+    font-size: 18px;
+    font-weight: bold;
+    color: #111111;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+
+  .schedule-group {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .schedule-label { font-size: 11px; color: #555555; }
+  .schedule-val { font-size: 14px; font-weight: bold; color: #111111; }
+
+  .timer-area {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background-color: #111111;
+    color: #ffffff;
+    padding: 3px 10px;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+
+  .timer-label { font-size: 10px; font-weight: bold; color: #ffffff; }
+  .timer-box {
+    color: #ffffff;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 16px;
+    font-weight: bold;
+    min-width: 44px;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-start {
+    background: linear-gradient(to bottom, #f04e45, #d62d20);
+    color: #ffffff;
+    border: 1px solid #991b1b;
+    padding: 5px 18px;
+    border-radius: 2px;
+    font-weight: bold;
+    font-size: 13px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    min-width: 104px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .btn-start:active { transform: translateY(1px); }
+  .btn-start.active {
+    background: linear-gradient(to bottom, #2563eb, #1d4ed8);
+    border-color: #1e3a8a;
+  }
+
+  .header-right-btns {
+    position: absolute;
+    right: 1.2%;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .img-icon-btn {
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .img-icon-btn:active { transform: scale(0.95); }
+  .img-icon-btn img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  /* メインエリア */
+  .main-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 345px 1fr;
+    gap: 10px;
+    padding: 8px 12px;
+    overflow: hidden;
+  }
+
+  .left-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .profile-card {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1000 / 610;
+    background-image: url('profile_bg.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    flex-shrink: 0;
+  }
+
+  .settings-hotspot-btn {
+    position: absolute;
+    right: 3.5%;
+    top: 4.5%;
+    width: 24%;
+    height: 14%;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    z-index: 5;
+  }
+  .settings-hotspot-btn:active {
+    background-color: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+  }
+
+  .profile-dark-slot {
+    position: absolute;
+    left: 6.5%;
+    top: 31%;
+    width: 48.5%;
+    height: 62%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    line-height: 1.3;
+    padding: 2px;
+  }
+
+  .stat-row { width: 100%; padding: 3px 0; }
+  .stat-val {
+    font-size: 14px;
+    color: #e4f542;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  }
+
+  .calendar-card {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    background-image: url('cal_bg.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cal-header-bar {
+    position: relative;
+    height: 14.5%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+
+  .cal-nav-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+  }
+
+  .cal-arrow-btn {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 4px;
+    line-height: 1;
+    user-select: none;
+  }
+  .cal-arrow-btn:active {
+    background-color: rgba(255, 255, 255, 0.2);
+    transform: scale(0.95);
+  }
+
+  .cal-month-label {
+    font-size: 17px;
+    font-weight: bold;
+    min-width: 54px;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+
+  .cal-today-btn {
+    position: absolute;
+    right: 3.5%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 48px;
+    height: 28px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+
+  .cal-table-wrap {
+    flex: 1;
+    min-height: 0;
+    padding: 6px 20px 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cal-table {
+    width: 100%;
+    height: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: 13px;
+    table-layout: fixed;
+  }
+
+  .cal-table th {
+    padding: 3px 0;
+    background-color: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 12px;
+  }
+  .cal-table th:first-child { color: #e53e3e; }
+  .cal-table th:last-child { color: #3182ce; }
+
+  .cal-table td {
+    border: 1px solid #f1f5f9;
+    background-color: #ffffff;
+    vertical-align: middle;
+  }
+
+  .cal-table td.sat-col { background-color: #ffffff; }
+  .cal-table td.today-cell { background-color: #2563eb !important; }
+  .cal-table td.today-cell .day-circle {
+    color: #ffffff !important;
+    font-weight: 900;
+  }
+
+  .day-circle {
+    display: inline-block;
+    width: 26px;
+    height: 26px;
+    line-height: 26px;
+    font-weight: bold;
+    color: #334155;
+  }
+
+  .other-month { color: #cbd5e1; font-weight: normal; }
+
+  .studied-mark {
+    background-image: url('maru.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+  .cal-table td:not(.today-cell) .studied-mark { color: #c53030; }
+  /* 右カラム */
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .info-panel-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1000 / 205;
+    background-image: url('info_bg.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    flex-shrink: 0;
+  }
+
+    /* 本日の予定（左上揃え・時刻＋タイトル） */
+  .info-left-content {
+    position: absolute;
+    left: 0.8%;
+    top: 25.5%;
+    width: 47.4%;
+    height: 71.5%;
+    padding: 0;
+    font-size: 13px;
+    color: #222222;
+    overflow-y: auto;
+    background-color: #ffffff;
+  }
+
+  .today-plan-item {
+    display: flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-bottom: 1px solid #cbd5e1;
+    font-size: 13px;
+    color: #222222;
+    line-height: 1.3;
+    text-align: left;
+  }
+
+  .today-plan-time {
+    width: 96px;
+    flex-shrink: 0;
+    font-weight: normal;
+  }
+
+  .today-plan-title {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* インフォメーション（本物と同じ薄紫グラデーション帯＋青リンク） */
+  .info-right-content {
+    position: absolute;
+    left: 49.0%;
+    top: 25.5%;
+    width: 50.2%;
+    height: 71.5%;
+    padding: 0;
+    overflow-y: auto;
+    background-color: #ffffff;
+  }
+
+  .info-link-row {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 2px 6px;
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: #1d4ed8;
+    text-decoration: underline;
+    background: linear-gradient(to bottom, #f8f7fc 0%, #dcd9f0 100%);
+    border: none;
+    border-bottom: 1px solid #94a3b8;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .info-link-row:active {
+    background: #c7d2fe;
+  }
+
+    /* 左右の三角矢印＋9ボタンエリアを包む外枠 */
+  .tiles-wrapper {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    border-radius: 6px;
+    background-color: #001f5c;
+    background-image: url('btn00.png');
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 6px;
+    overflow: hidden;
+  }
+
+  /* 左右のページ切り替え三角形ボタン */
+  .page-arrow-btn {
+    width: 28px;
+    height: 100%;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0;
+  }
+
+  .tri-shape-left {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 14px 14px 14px 0;
+    border-color: transparent #e2e8f0 transparent transparent;
+    transition: border-color 0.15s;
+  }
+  .page-arrow-btn.active .tri-shape-left {
+    border-color: transparent #e2e8f0 transparent transparent;
+  }
+
+  .tri-shape-right {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 14px 0 14px 14px;
+    border-color: transparent transparent transparent #3b82f6;
+    transition: border-color 0.15s;
+  }
+  .page-arrow-btn.active .tri-shape-right {
+    border-color: transparent transparent transparent #e2e8f0;
+  }
+
+  /* 隙間を本物と同じ狭さに詰めた3×3グリッド */
+    /* 元画像の画素（縦横比）そのままの大きさで3×3に並べるグリッド */
+  .tiles-grid {
+    flex: 1;
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 8px 10px;
+    padding: 4px 8px;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  .tile-btn {
+    border: none;
+    background-color: transparent;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tile-btn:active { transform: scale(0.98); }
+
+  /* 1ページ目・2ページ目すべてのボタン画像を元画素の比率のまま表示 */
+  .tile-btn img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+  }
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.35);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+  }
+  .loading-overlay img { width: 150px; height: 150px; object-fit: contain; }
+  /* 内蔵スケジュール画面（sched_header.png ＋ 白枠内4ボタン ＋ 横並び右上アイコン） */
+  .sched-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    background-color: #e2e8f0;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sched-topbar {
+    position: relative;
+    height: 56px;
+    background-color: #0b3184;
+    background-image: url('header.png');
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    color: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .sched-nav-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sched-tri-btn {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  .sched-tri-prev {
+    border-width: 11px 16px 11px 0;
+    border-color: transparent #60a5fa transparent transparent;
+  }
+  .sched-tri-next {
+    border-width: 11px 0 11px 16px;
+    border-color: transparent transparent transparent #60a5fa;
+  }
+
+  .sched-ym-title {
+    font-size: 18px;
+    font-weight: bold;
+    min-width: 102px;
+    text-align: center;
+  }
+
+  .sched-view-toggle {
+    display: flex;
+    border: 1px solid #3b82f6;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-left: 2px;
+  }
+
+  .sched-view-btn {
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: bold;
+    border: none;
+    background-color: #1e3a8a;
+    color: #93c5fd;
+    cursor: pointer;
+  }
+  .sched-view-btn.active {
+    background-color: #3b82f6;
+    color: #ffffff;
+  }
+
+  /* 白い枠の中にぴったり収まる作成ボタンエリア */
+    .sched-create-bar {
+    position: absolute;
+    left: 25.3%;
+    width: 50.0%;
+    top: 12%;
+    height: 76%;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    gap: 5px;
+    overflow: hidden;
+  }
+
+  .sched-create-label {
+    font-size: 10px;
+    line-height: 1.05;
+    color: #1e293b;
+    font-weight: bold;
+    flex-shrink: 0;
+    padding: 0 2px;
+  }
+
+  .sched-cat-btn {
+    flex: 1;
+    min-width: 0;
+    height: 86%;
+    border: none;
+    font-size: 11px;
+    font-weight: bold;
+    color: #ffffff;
+    border-radius: 2px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    white-space: nowrap;
+    padding: 0 2px;
+  }
+  .sched-cat-btn:active { transform: translateY(1px); }
+  .cat-self { background-color: #558b2f; }
+  .cat-sanaru { background-color: #0288d1; }
+  .cat-school { background-color: #c0a020; }
+  .cat-home { background-color: #d86c88; }
+
+  .sched-top-right {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .sched-close-btn {
+    width: 36px;
+    height: 36px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .sched-close-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .sched-grid-wrap {
+    flex: 1;
+    min-height: 0;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sched-table {
+    width: 100%;
+    height: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    background-color: #ffffff;
+  }
+
+  .sched-table th {
+    height: 26px;
+    background: linear-gradient(to bottom, #1e293b, #0f172a);
+    color: #ffffff;
+    font-size: 13px;
+    border: 1px solid #334155;
+  }
+  .sched-table th:first-child { color: #fca5a5; }
+  .sched-table th:last-child { color: #93c5fd; }
+
+  .sched-table td {
+    border: 1px solid #94a3b8;
+    vertical-align: top;
+    padding: 2px;
+    background: linear-gradient(to bottom, #f8fafc 0%, #e2e8f0 100%);
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .sched-table td.other-m { background: #cbd5e1; color: #64748b; }
+  .sched-table td.today-highlight { background: linear-gradient(to bottom, #bae6fd 0%, #7dd3fc 100%); }
+
+    .sched-cell-top {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 2px;
+    min-height: 18px;
+  }
+
+  .sched-day-num {
+    font-size: 12px;
+    font-weight: bold;
+    color: #1e293b;
+    padding-left: 2px;
+    flex-shrink: 0;
+  }
+
+   .sched-day-num.studied-mark {
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+    text-align: center;
+    padding-left: 0;
+    background-image: url('maru.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    color: #c53030;
+  }
+
+  .sched-home-inline {
+    flex: 1;
+    background-color: #d86c88;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: bold;
+    padding: 1px 4px;
+    border-radius: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .sched-home-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid #ffffff;
+    background-color: rgba(255,255,255,0.35);
+    flex-shrink: 0;
+  }
+
+
+  .sched-ev-bar {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: bold;
+    color: #ffffff;
+    padding: 2px 4px;
+    margin-bottom: 2px;
+    border-radius: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.2);
+  }
+  /* 日付選択・予定登録・設定変更モーダル */
+  .datesel-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9600;
+    background-color: #cbd5e1;
+    display: none;
+    flex-direction: column;
+  }
+
+  .datesel-header {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    color: #ffffff;
+    font-weight: bold;
+  }
+
+  .datesel-nav {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 18px;
+  }
+
+  .datesel-body {
+    flex: 1;
+    min-height: 0;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .datesel-table {
+    width: 100%;
+    flex: 1;
+    border-collapse: collapse;
+    table-layout: fixed;
+    background-color: #e2e8f0;
+  }
+
+  .datesel-table th {
+    height: 26px;
+    background-color: #1e293b;
+    color: #ffffff;
+    font-size: 12px;
+    border: 1px solid #475569;
+  }
+
+  .datesel-table td {
+    border: 1px solid #94a3b8;
+    vertical-align: top;
+    padding: 4px;
+    font-size: 13px;
+    font-weight: bold;
+    background: linear-gradient(to bottom, #f8fafc, #cbd5e1);
+    cursor: pointer;
+  }
+
+  .datesel-table td.selected-day {
+    background: #fef08a !important;
+    outline: 3px solid #eab308;
+    outline-offset: -3px;
+  }
+
+  .datesel-footer {
+    height: 64px;
+    background-color: #475569;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .datesel-submit-btn {
+    padding: 10px 44px;
+    font-size: 16px;
+    font-weight: bold;
+    color: #ffffff;
+    border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 3px;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+
+  .evform-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9700;
+    background-color: #e2e8f0;
+    display: none;
+    flex-direction: column;
+  }
+
+  .evform-header {
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: bold;
+  }
+
+  .evform-body {
+    flex: 1;
+    padding: 14px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow-y: auto;
+  }
+
+  .evform-row {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 10px 0;
+    gap: 16px;
+  }
+
+  .evform-label {
+    width: 72px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #334155;
+    flex-shrink: 0;
+  }
+
+  .evform-input {
+    width: 340px;
+    max-width: 100%;
+    padding: 7px 10px;
+    font-size: 15px;
+    border: 1px solid #94a3b8;
+    background-color: #ffffff;
+  }
+
+  .evform-checks {
+    display: flex;
+    align-items: center;
+    gap: 60px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #334155;
+  }
+
+  .evform-checks label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .evform-checks input[type="checkbox"] { width: 18px; height: 18px; }
+
+  .clock-drums-wrap { display: flex; align-items: center; gap: 24px; }
+  .clock-group { display: flex; align-items: center; gap: 6px; }
+  .drum-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+  .drum-arrow {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  .drum-up {
+    border-width: 0 12px 16px 12px;
+    border-color: transparent transparent #475569 transparent;
+  }
+  .drum-down {
+    border-width: 16px 12px 0 12px;
+    border-color: #475569 transparent transparent transparent;
+  }
+
+  .drum-box {
+    width: 74px;
+    height: 78px;
+    background: linear-gradient(to bottom, #cbd5e1 0%, #f1f5f9 50%, #cbd5e1 100%);
+    border: 1px solid #94a3b8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 38px;
+    font-weight: bold;
+    color: #1e293b;
+    user-select: none;
+  }
+
+  .clock-colon { font-size: 36px; font-weight: bold; color: #334155; }
+
+  .evform-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 120px;
+    padding: 14px 0;
+  }
+
+  .evform-action-btn {
+    width: 130px;
+    padding: 10px 0;
+    font-size: 16px;
+    font-weight: bold;
+    color: #ffffff;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 4px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+  }
+
+  .settings-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10002;
+    padding: 16px;
+  }
+
+  .settings-modal {
+    width: 100%;
+    max-width: 440px;
+    background-color: #ffffff;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    color: #1e293b;
+  }
+
+  .settings-header {
+    background-color: #0b3184;
+    color: #ffffff;
+    padding: 12px 16px;
+    font-size: 16px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .settings-close-x {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+
+  .settings-body {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 82dvh;
+    overflow-y: auto;
+  }
+
+  .settings-section {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+
+  .settings-section-title {
+    font-size: 13px;
+    font-weight: bold;
+    color: #0b3184;
+    margin-bottom: 8px;
+    border-left: 4px solid #2563eb;
+    padding-left: 8px;
+  }
+
+  .time-edit-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: bold;
+  }
+
+  .time-label-fixed { width: 90px; font-size: 12px; color: #334155; }
+  .time-input {
+    width: 64px;
+    padding: 5px 6px;
+    font-size: 14px;
+    font-weight: bold;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    text-align: center;
+  }
+
+  .settings-btn {
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: bold;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    color: #ffffff;
+    background-color: #2563eb;
+  }
+  .settings-btn.green { background-color: #16a34a; }
+  .settings-btn.gray { background-color: #64748b; }
+  .settings-btn.red { background-color: #dc2626; }
+
+  .backup-textarea {
+    width: 100%;
+    height: 68px;
+    padding: 8px;
+    font-size: 11px;
+    font-family: monospace;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    resize: none;
+    margin-bottom: 8px;
+  }
+   /* 解説カメラタイルボタン */
+  .cam-tile-card {
+    width: 100%;
+    height: 100%;
+    max-width: 245px;
+    background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 12px;
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+  .cam-tile-icon {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cam-tile-label {
+    font-size: 13px;
+    font-weight: bold;
+    text-align: left;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  }
+
+  /* 左半分に浮かぶ「解説カメラ」枠（タイトルバーなし） */
+  .cam-window-overlay {
+    position: fixed;
+    left: 2.2%;
+    top: 8.5%;
+    width: 48.5%;
+    height: 58%;
+    min-width: 310px;
+    max-width: 540px;
+    background-color: #111827;
+    border: 1px solid #475569;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    display: none;
+    flex-direction: column;
+    z-index: 9800;
+    overflow: hidden;
+  }
+
+  .cam-video-area {
+    flex: 1;
+    min-height: 0;
+    background-color: #111827;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .cam-video-area video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .cam-bottom-bar {
+    height: 46px;
+    background-color: #2b2b2b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .cam-switch-btn {
+    width: 38px;
+    height: 34px;
+    background-color: #3f3f46;
+    border: 1px solid #52525b;
+    border-radius: 3px;
+    color: #ffffff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .cam-switch-btn:active {
+    background-color: #52525b;
+    transform: scale(0.95);
+  }
+
+  .cam-guide-text {
+    flex: 1;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 1.25;
+    text-align: left;
+  }
+
+  .cam-close-img-btn {
+    width: 34px;
+    height: 34px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .cam-close-img-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+   /* 内蔵「BIGタイマー」ウィンドウ（写真完全再現・ドラッグ移動対応） */
+  .bigtimer-overlay {
+    position: fixed;
+    left: 22.5%;
+    top: 25.5%;
+    width: 54.5%;
+    height: 49.5%;
+    min-width: 340px;
+    max-width: 640px;
+    background-color: #f0f0f0;
+    border: 1px solid #7a7a7a;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    display: none;
+    flex-direction: column;
+    z-index: 9850;
+    overflow: hidden;
+    color: #111111;
+    user-select: none;
+  }
+
+  .bigtimer-titlebar {
+    height: 26px;
+    background-color: #ffffff;
+    border-bottom: 1px solid #d4d4d4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    font-size: 11px;
+    color: #333333;
+    flex-shrink: 0;
+    cursor: move;
+    touch-action: none;
+  }
+
+  .bigtimer-title-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .bigtimer-close-x {
+    background: transparent;
+    border: none;
+    font-size: 14px;
+    color: #555555;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+
+        .bigtimer-display {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Meiryo", "Arial", sans-serif;
+    font-size: clamp(110px, 16.5vw, 182px);
+    font-weight: bold;
+    color: #1a1a1a;
+    letter-spacing: -3px;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .bigtimer-controls {
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px 8px 16px;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .bigtimer-set-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    color: #111111;
+  }
+
+  .bigtimer-min-input {
+    width: 58px;
+    height: 32px;
+    border: 1px solid #8e8e8e;
+    background-color: #ffffff;
+    font-size: 17px;
+    text-align: center;
+    color: #111111;
+  }
+
+  .bigtimer-btn {
+    height: 36px;
+    min-width: 96px;
+    background: linear-gradient(to bottom, #f9f9f9 0%, #e1e1e1 100%);
+    border: 1px solid #adadad;
+    font-size: 15px;
+    color: #111111;
+    letter-spacing: 4px;
+    cursor: pointer;
+    padding: 0 12px;
+  }
+  .bigtimer-btn:active {
+    background: #d5d5d5;
+  }
+
+  .bigtimer-ver-btn {
+    height: 26px;
+    padding: 0 8px;
+    background: linear-gradient(to bottom, #f9f9f9 0%, #e1e1e1 100%);
+    border: 1px solid #adadad;
+    font-size: 10px;
+    color: #333333;
+    cursor: pointer;
+    align-self: flex-end;
+  }
+
+    .bigtimer-scrollbar {
+    height: 18px;
+    width: 44%;
+    background-color: #f1f1f1;
+    border-top: 1px solid #dcdcdc;
+    border-right: 1px solid #dcdcdc;
+    display: flex;
+    align-items: center;
+    padding: 0;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+
+  .bigtimer-scroll-arrow {
+    width: 20px;
+    height: 100%;
+    background-color: #e6e6e6;
+    border: none;
+    font-size: 10px;
+    color: #555555;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .bigtimer-scroll-track {
+    position: relative;
+    flex: 1;
+    height: 100%;
+    background-color: #f1f1f1;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .bigtimer-scroll-thumb {
+    position: absolute;
+    top: 2px;
+    left: 0px;
+    width: 34px;
+    height: 14px;
+    background-color: #c1c1c1;
+    border: 1px solid #a8a8a8;
+    cursor: grab;
+  }
+</style>
+</head>
+<body>
+<!-- 起動画面 -->
+<div class="boot-screen" id="bootScreen">
+  <div class="boot-progress-box">
+    <div class="boot-bar-track">
+      <div class="boot-bar-fill" id="bootBarFill"></div>
+    </div>
+    <div class="boot-status-text" id="bootStatusText">起動準備中・・・0%</div>
+  </div>
+</div>
+
+<!-- 設定変更モーダル -->
+<div class="settings-overlay" id="settingsModal">
+  <div class="settings-modal">
+    <div class="settings-header">
+      <span>設定変更</span>
+      <button class="settings-close-x" onclick="closeSettingsModal()">×</button>
+    </div>
+    <div class="settings-body">
+      <div class="settings-section">
+        <div class="settings-section-title">学習時間の個別調整</div>
+        <div class="time-edit-row">
+          <span class="time-label-fixed">今月の合計：</span>
+          <input type="number" id="editMonthHours" class="time-input" min="0" max="999" value="0">
+          <span>時間</span>
+          <input type="number" id="editMonthMins" class="time-input" min="0" max="59" value="0">
+          <span>分</span>
+        </div>
+        <div class="time-edit-row">
+          <span class="time-label-fixed">今週の累計：</span>
+          <input type="number" id="editWeekHours" class="time-input" min="0" max="999" value="0">
+          <span>時間</span>
+          <input type="number" id="editWeekMins" class="time-input" min="0" max="59" value="0">
+          <span>分</span>
+        </div>
+        <button class="settings-btn" onclick="saveAdjustedTimes()">今月・今週の時間を反映</button>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">連続学習日数の調整</div>
+        <div class="time-edit-row">
+          <span class="time-label-fixed">連続日数：</span>
+          <input type="number" id="editStreakDays" class="time-input" min="0" max="999" value="0">
+          <span>日</span>
+          <button class="settings-btn" onclick="saveAdjustedStreak()">日数を反映</button>
+          <button class="settings-btn gray" onclick="resetStreakToAuto()">自動計算に戻す</button>
+        </div>
+      </div>
+　　　　      <div class="settings-section">
+        <div class="settings-section-title">インフォメーションの追加・リンク設定</div>
+        <div id="infoEditList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;"></div>
+        <div style="display:flex;flex-direction:column;gap:4px;border-top:1px dashed #cbd5e1;padding-top:8px;">
+          <input type="text" id="newInfoTitle" class="time-input" style="width:100%;text-align:left;font-size:12px;" placeholder="新しいタイトル（例：定期テスト範囲表）">
+          <input type="text" id="newInfoUrl" class="time-input" style="width:100%;text-align:left;font-size:12px;" placeholder="リンク先URL（任意・https://...）">
+          <div style="display:flex;gap:6px;margin-top:2px;">
+            <button class="settings-btn" onclick="addInfoItem()">項目を追加</button>
+            <button class="settings-btn gray" onclick="resetInfoItems()">初期5項目に戻す</button>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">バックアップ・データ復元</div>
+        <textarea id="backupCodeBox" class="backup-textarea" placeholder="ここにバックアップ文字が表示されます。"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="settings-btn green" onclick="copyBackupCode()">バックアップをコピー</button>
+          <button class="settings-btn" onclick="restoreBackupCode()">貼り付けた内容で復元</button>
+          <button class="settings-btn red" onclick="resetAllData()">全データ初期化</button>
+        </div>
+      </div>
+
+      <div style="text-align: right;">
+        <button class="settings-btn gray" onclick="closeSettingsModal()">閉じる</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 内蔵スケジュール画面 -->
+<div class="sched-overlay" id="scheduleScreen">
+  <div class="sched-topbar">
+    <div class="sched-nav-left">
+      <button class="sched-tri-btn sched-tri-prev" onclick="moveSchedPeriod(-1)"></button>
+      <div class="sched-ym-title" id="schedYmTitle">2026年11月</div>
+      <button class="sched-tri-btn sched-tri-next" onclick="moveSchedPeriod(1)"></button>
+      <div class="sched-view-toggle">
+        <button class="sched-view-btn active" id="btnViewMonth" onclick="setSchedView('month')">月</button>
+        <button class="sched-view-btn" id="btnViewWeek" onclick="setSchedView('week')">週</button>
+      </div>
+    </div>
+
+    <div class="sched-create-bar">
+      <div class="sched-create-label">作<br>成</div>
+      <button class="sched-cat-btn cat-self" onclick="openDateSelect('self')">自分</button>
+      <button class="sched-cat-btn cat-sanaru" onclick="openDateSelect('sanaru')">さなる</button>
+      <button class="sched-cat-btn cat-school" onclick="openDateSelect('school')">学校</button>
+      <button class="sched-cat-btn cat-home" onclick="openDateSelect('home')">家庭学習</button>
+    </div>
+
+    <div class="sched-top-right">
+      <button class="img-icon-btn" style="width:36px;height:36px;" onclick="refreshSchedule()">
+        <img src="update.png" alt="更新">
+      </button>
+      <button class="sched-close-btn" onclick="closeScheduleScreen()">
+        <img src="btnClose.png" alt="閉じる">
+      </button>
+    </div>
+  </div>
+
+  <div class="sched-grid-wrap">
+    <table class="sched-table">
+      <thead>
+        <tr><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th></tr>
+      </thead>
+      <tbody id="schedCalBody"></tbody>
+    </table>
+  </div>
+</div>
+<!-- 日付選択画面 -->
+<div class="datesel-overlay" id="dateSelectScreen">
+  <div class="datesel-header" id="dateSelHeader">
+    <div style="font-size:16px;">日付選択</div>
+    <div class="datesel-nav">
+      <button class="sched-tri-btn sched-tri-prev" style="border-right-color:#ffffff;" onclick="moveDateSelMonth(-1)"></button>
+      <span id="dateSelYmLabel">2026年11月</span>
+      <button class="sched-tri-btn sched-tri-next" style="border-left-color:#ffffff;" onclick="moveDateSelMonth(1)"></button>
+    </div>
+    <button class="sched-close-btn" onclick="closeDateSelect()">
+      <img src="btnClose.png" alt="閉じる">
+    </button>
+  </div>
+  <div class="datesel-body">
+    <table class="datesel-table">
+      <thead>
+        <tr><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th></tr>
+      </thead>
+      <tbody id="dateSelBody"></tbody>
+    </table>
+  </div>
+  <div class="datesel-footer">
+    <button class="datesel-submit-btn" id="dateSelSubmitBtn" onclick="proceedToEventForm()">内容登録</button>
+  </div>
+</div>
+
+<!-- 予定内容登録・修正画面 -->
+<div class="evform-overlay" id="eventFormScreen">
+  <div class="evform-header" id="evFormHeader">
+    <span id="evFormTitleBar">予定内容登録</span>
+    <button class="sched-close-btn" onclick="closeEventForm()">
+      <img src="btnClose.png" alt="閉じる">
+    </button>
+  </div>
+  <div class="evform-body">
+    <div>
+      <div class="evform-row">
+        <div class="evform-label">タイトル</div>
+        <input type="text" id="evTitleInput" class="evform-input" placeholder="予定タイトルを入力">
+      </div>
+      <div class="evform-row">
+        <div class="evform-label">メモ</div>
+        <input type="text" id="evMemoInput" class="evform-input" placeholder="メモ（任意）">
+      </div>
+      <div class="evform-row" style="border-bottom:none;align-items:flex-start;padding-top:16px;">
+        <div class="evform-label" style="padding-top:34px;">日時<br><br>時間</div>
+        <div>
+          <div class="evform-checks">
+            <label><input type="checkbox" id="evAllDayCheck" onchange="toggleAllDayCheck()"> 終日</label>
+            <label><input type="checkbox" id="evCountdownCheck"> カウントダウン設定</label>
+          </div>
+          <div class="clock-drums-wrap" id="clockDrumsWrap">
+            <div class="clock-group">
+              <div class="drum-col">
+                <button class="drum-arrow drum-up" onclick="stepDrum('sh',1)"></button>
+                <div class="drum-box" id="drumSh">10</div>
+                <button class="drum-arrow drum-down" onclick="stepDrum('sh',-1)"></button>
+              </div>
+              <div class="clock-colon">:</div>
+              <div class="drum-col">
+                <button class="drum-arrow drum-up" onclick="stepDrum('sm',1)"></button>
+                <div class="drum-box" id="drumSm">00</div>
+                <button class="drum-arrow drum-down" onclick="stepDrum('sm',-1)"></button>
+              </div>
+            </div>
+            <div style="font-size:24px;font-weight:bold;">~</div>
+            <div class="clock-group">
+              <div class="drum-col">
+                <button class="drum-arrow drum-up" onclick="stepDrum('eh',1)"></button>
+                <div class="drum-box" id="drumEh">11</div>
+                <button class="drum-arrow drum-down" onclick="stepDrum('eh',-1)"></button>
+              </div>
+              <div class="clock-colon">:</div>
+              <div class="drum-col">
+                <button class="drum-arrow drum-up" onclick="stepDrum('em',1)"></button>
+                <div class="drum-box" id="drumEm">00</div>
+                <button class="drum-arrow drum-down" onclick="stepDrum('em',-1)"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="evform-actions">
+      <button class="evform-action-btn" id="evSaveBtn" onclick="saveScheduleEvent()">登 録</button>
+      <button class="evform-action-btn" id="evDeleteBtn" onclick="deleteScheduleEvent()">削 除</button>
+    </div>
+  </div>
+</div>
+
+ <!-- 解説カメラ（タイトルバーなし） -->
+<div class="cam-window-overlay" id="explainCamWindow">
+  <div class="cam-video-area">
+    <video id="explainCamVideo" autoplay playsinline muted></video>
+  </div>
+  <div class="cam-bottom-bar">
+    <button class="cam-switch-btn" onclick="switchExplainCamera()" title="カメラ切替">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2">
+        <path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"></path>
+        <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"></path>
+        <circle cx="12" cy="12" r="2.5"></circle>
+      </svg>
+    </button>
+    <div class="cam-guide-text">バーコードにカメラを少しずつ近づけて、ピントを合わせて下さい。</div>
+    <button class="cam-close-img-btn" onclick="closeExplainCamera()">
+      <img src="btnClose.png" alt="閉じる">
+    </button>
+  </div>
+</div>
+<!-- BIGタイマー ウィンドウ（写真完全再現） -->
+<div class="bigtimer-overlay" id="bigTimerWindow">
+  <div class="bigtimer-titlebar">
+    <div class="bigtimer-title-left">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2">
+        <circle cx="12" cy="13" r="8"></circle>
+        <path d="M12 9v4l2 2"></path>
+        <path d="M9 2h6"></path>
+      </svg>
+      <span>BIGタイマー</span>
+    </div>
+    <button class="bigtimer-close-x" onclick="closeBigTimer()">×</button>
+  </div>
+
+  <div class="bigtimer-display" id="bigTimerClock">00 : 00</div>
+
+  <div class="bigtimer-controls">
+    <div class="bigtimer-set-group">
+      <span>設定時間</span>
+      <input type="number" id="bigTimerMinInput" class="bigtimer-min-input" min="1" max="999" oninput="onBigTimerInputChange()">
+      <span>分</span>
+    </div>
+
+    <button class="bigtimer-btn" id="bigTimerRunBtn" onclick="toggleBigTimer()">実 行</button>
+    <button class="bigtimer-btn" onclick="closeBigTimer()">終 了</button>
+    <button class="bigtimer-ver-btn" onclick="alert('BIGタイマー Version 1.0')">Version</button>
+  </div>
+
+    <div class="bigtimer-scrollbar">
+    <button type="button" class="bigtimer-scroll-arrow" onclick="adjustBigTimerMins(-1)">◀</button>
+    <div class="bigtimer-scroll-track" id="bigTimerScrollTrack">
+      <div class="bigtimer-scroll-thumb" id="bigTimerScrollThumb"></div>
+    </div>
+    <button type="button" class="bigtimer-scroll-arrow" onclick="adjustBigTimerMins(1)">▶</button>
+  </div>
+</div>
+ <div class="loading-overlay" id="loadingOverlay">
+  <img src="loading.gif" alt="">
+</div>
+
+<div class="app-container">
+  <header class="top-bar">
+    <div class="header-white-slot">
+      <span class="date-badge" id="headerDateBadge">11月15日（日）</span>
+      <span class="schedule-group">
+        <span class="schedule-label">予定開始時刻</span>
+        <span class="schedule-val" id="headerNextSchedule">予定なし</span>
+      </span>
+      <div class="timer-area">
+        <span class="timer-label" id="timerLabel">あと</span>
+        <span class="timer-box" id="timerDisplay">-:-</span>
+      </div>
+      <button class="btn-start" id="studyStartBtn" onclick="toggleStudy()">学習開始</button>
+    </div>
+
+    <div class="header-right-btns">
+      <button class="img-icon-btn" onclick="runUpdate()">
+        <img src="update.png" alt="更新">
+      </button>
+      <button class="img-icon-btn" onclick="closeTab()">
+        <img src="btnClose.png" alt="終了">
+      </button>
+    </div>
+  </header>
+
+  <main class="main-grid">
+    <div class="left-col">
+      <section class="profile-card">
+        <button class="settings-hotspot-btn" onclick="openSettingsModal()" title="設定変更"></button>
+        <div class="profile-dark-slot" id="profileSlot">
+          <div>長久手本部校</div>
+          <div style="font-size: 12px; opacity: 0.9; margin-top: 2px;">中学1年生</div>
+        </div>
+      </section>
+
+      <section class="calendar-card" onclick="openScheduleScreen()" style="cursor:pointer;">
+        <div class="cal-header-bar">
+          <div class="cal-nav-group">
+            <button class="cal-arrow-btn" onclick="event.stopPropagation();changeMonth(-1)">«</button>
+            <span class="cal-month-label" id="calMonthLabel">11月</span>
+            <button class="cal-arrow-btn" onclick="event.stopPropagation();changeMonth(1)">»</button>
+          </div>
+          <button class="cal-today-btn" onclick="event.stopPropagation();resetToToday()"></button>
+        </div>
+
+        <div class="cal-table-wrap">
+          <table class="cal-table">
+            <thead>
+              <tr><th>日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th></tr>
+            </thead>
+            <tbody id="calBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="right-col">
+           <section class="info-panel-wrap">
+        <div class="info-left-content" id="todayPlansBox"></div>
+        <div class="info-right-content" id="infoLinksBox"></div>
+      </section>
+            <div class="tiles-wrapper">
+        <!-- 左向き三角矢印（2ページ目の時に白く光って押せる） -->
+          <button class="page-arrow-btn active" id="btnPrevTilePage" onclick="stepTilePage(-1)" aria-label="前のページ">
+          <span class="tri-shape-left"></span>
+        </button>
+
+        <!-- 1ページ目（9ボタン） -->
+        <section class="tiles-grid" id="tilePage1">
+          <!-- 1段目 -->
+          <button class="tile-btn" onclick="openScheduleScreen()">
+            <img src="btn01_Schedule.png" alt="スケジュール"
+                 onpointerdown="this.src='btn01_ScheduleA.png'"
+                 onpointerup="this.src='btn01_Schedule.png'"
+                 onpointerleave="this.src='btn01_Schedule.png'">
+          </button>
+
+          <button class="tile-btn" onclick="openExplainCamera()">
+            <img src="btn04_QRCReader.png" alt="解説カメラ"
+                 onpointerdown="this.src='btn04_QRCReaderA.png'"
+                 onpointerup="this.src='btn04_QRCReader.png'"
+                 onpointerleave="this.src='btn04_QRCReader.png'">
+          </button>
+
+          <button class="tile-btn" onclick="openGradeEntry()">
+            <img src="btn22_GradeEntry.png" alt="成績登録"
+                 onpointerdown="this.src='btn22_GradeEntryA.png'"
+                 onpointerup="this.src='btn22_GradeEntry.png'"
+                 onpointerleave="this.src='btn22_GradeEntry.png'">
+          </button>
+
+          <!-- 2段目 -->
+          <button class="tile-btn" onclick="alert('学習支援ツール')">
+            <img src="btn03_StudySupport.png" alt="学習支援ツール"
+                 onpointerdown="this.src='btn03_StudySupportA.png'"
+                 onpointerup="this.src='btn03_StudySupport.png'"
+                 onpointerleave="this.src='btn03_StudySupport.png'">
+          </button>
+
+          <button class="tile-btn" onclick="alert('英検対策映像授業')">
+            <img src="btn49_Eiken.png" alt="英検対策映像授業"
+                 onpointerdown="this.src='btn49_EikenA.png'"
+                 onpointerup="this.src='btn49_Eiken.png'"
+                 onpointerleave="this.src='btn49_Eiken.png'">
+          </button>
+
+          <button class="tile-btn" onclick="openFilebox()">
+            <img src="btn05_FileBox.png" alt="ファイルBOX"
+                 onpointerdown="this.src='btn05_FileBoxA.png'"
+                 onpointerup="this.src='btn05_FileBox.png'"
+                 onpointerleave="this.src='btn05_FileBox.png'">
+          </button>
+
+          <!-- 3段目 -->
+          <button class="tile-btn" onclick="alert('要点解説動画')">
+            <img src="btn08_Youkaidouga.png" alt="要点解説動画"
+                 onpointerdown="this.src='btn08_YoukaidougaA.png'"
+                 onpointerup="this.src='btn08_Youkaidouga.png'"
+                 onpointerleave="this.src='btn08_Youkaidouga.png'">
+          </button>
+
+          <button class="tile-btn" onclick="alert('さなトレ')">
+            <img src="btn10_SanaTore.png" alt="さなトレ"
+                 onpointerdown="this.src='btn10_SanaToreA.png'"
+                 onpointerup="this.src='btn10_SanaTore.png'"
+                 onpointerleave="this.src='btn10_SanaTore.png'">
+          </button>
+
+          <button class="tile-btn" onclick="alert('学習ゲーム')">
+            <img src="btn06_LearningGame.png" alt="学習ゲーム"
+                 onpointerdown="this.src='btn06_LearningGameA.png'"
+                 onpointerup="this.src='btn06_LearningGame.png'"
+                 onpointerleave="this.src='btn06_LearningGame.png'">
+          </button>
+        </section>
+        <!-- 2ページ目（8ボタン＋空きマス） -->
+        <section class="tiles-grid" id="tilePage2" style="display:none;">
+          <!-- 1段目 -->
+          <button class="tile-btn" onclick="moveWithLoading(SHOP_URL)">
+            <img src="btn11_Shop.png" alt="ショップ"
+                 onpointerdown="this.src='btn11_ShopA.png'"
+                 onpointerup="this.src='btn11_Shop.png'"
+                 onpointerleave="this.src='btn11_Shop.png'">
+          </button>
+
+          <button class="tile-btn" onclick="alert('得点入力')">
+            <img src="btn19_TokutenToroku.png" alt="得点入力"
+                 onpointerdown="this.src='btn19_TokutenTorokuA.png'"
+                 onpointerup="this.src='btn19_TokutenToroku.png'"
+                 onpointerleave="this.src='btn19_TokutenToroku.png'">
+          </button>
+
+          <button class="tile-btn" onclick="moveWithLoading(MY_ROOM_URL)">
+            <img src="btn12_MyRoom.png" alt="マイルーム"
+                 onpointerdown="this.src='btn12_MyRoomA.png'"
+                 onpointerup="this.src='btn12_MyRoom.png'"
+                 onpointerleave="this.src='btn12_MyRoom.png'">
+          </button>
+
+          <!-- 2段目 -->
+          <button class="tile-btn" onclick="alert('宿題')">
+            <img src="btn02_SanaruStudentHomework.png" alt="宿題"
+                 onpointerdown="this.src='btn02_SanaruStudentHomeworkA.png'"
+                 onpointerup="this.src='btn02_SanaruStudentHomework.png'"
+                 onpointerleave="this.src='btn02_SanaruStudentHomework.png'">
+          </button>
+
+          <button class="tile-btn" onclick="alert('デジタル問題')">
+            <img src="btn13_SanaruStudentHomeworkPrint.png" alt="デジタル問題"
+                 onpointerdown="this.src='btn13_SanaruStudentHomeworkPrintA.png'"
+                 onpointerup="this.src='btn13_SanaruStudentHomeworkPrint.png'"
+                 onpointerleave="this.src='btn13_SanaruStudentHomeworkPrint.png'">
+          </button>
+
+          <button class="tile-btn" onclick="alert('メモリーマーカー')">
+            <img src="btn14_MemoryMarker.png" alt="メモリーマーカー"
+                 onpointerdown="this.src='btn14_MemoryMarkerA.png'"
+                 onpointerup="this.src='btn14_MemoryMarker.png'"
+                 onpointerleave="this.src='btn14_MemoryMarker.png'">
+          </button>
+
+          <!-- 3段目 -->
+          <button class="tile-btn" onclick="alert('アンケート')">
+            <img src="btn23_Questionnaire.png" alt="アンケート"
+                 onpointerdown="this.src='btn23_QuestionnaireA.png'"
+                 onpointerup="this.src='btn23_Questionnaire.png'"
+                 onpointerleave="this.src='btn23_Questionnaire.png'">
+          </button>
+
+          <button class="tile-btn" onclick="openBigTimer()">
+            <img src="btn24_Timer.png" alt="タイマー"
+                 onpointerdown="this.src='btn24_TimerA.png'"
+                 onpointerup="this.src='btn24_Timer.png'"
+                 onpointerleave="this.src='btn24_Timer.png'">
+          </button>
+
+          <div></div>
+        </section>
+
+        <!-- 右向き三角矢印（1ページ目の時に白く光って押せる） -->
+        <button class="page-arrow-btn active" id="btnNextTilePage" onclick="stepTilePage(1)" aria-label="次のページ">
+          <span class="tri-shape-right"></span>
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+  const FILEBOX_URL = "https://araisan-0205.github.io/Filebox/";
+  const GRADE_ENTRY_URL = "https://sanaru.atwill-net.com/tablet/seiseki/?sId=25010283&cId=cfe59ee790126b6f37298d1eacdcbe60";
+  const SHOP_URL = "tablet.atwill-net.com/sntr/shop2/shop_top.jsp?pl=T00&UK=949942902.1794748278464";
+  const MY_ROOM_URL = "http://tablet.atwill-net.com/sntr/shop2/myroom_top.jsp?pl=T00&page=mr&UK=810002893.1794748428011";
+
+  const CAT_CONFIG = {
+    self:   { name: "自分",     color: "#558b2f", defaultTitle: "" },
+    sanaru: { name: "さなる",   color: "#0288d1", defaultTitle: "正規コース" },
+    school: { name: "学校",     color: "#c0a020", defaultTitle: "" },
+    home:   { name: "家庭学習", color: "#d86c88", defaultTitle: "家庭学習" }
+  };
+
+  function getScheduleEvents() {
+    return JSON.parse(localStorage.getItem('sanaru_schedule_events') || '[]');
+  }
+
+  function saveScheduleEventsList(list) {
+    localStorage.setItem('sanaru_schedule_events', JSON.stringify(list));
+    syncTodayPlansToMain();
+  }
+
+  function runBootSequence() {
+    const bootScreen = document.getElementById('bootScreen');
+    const barFill = document.getElementById('bootBarFill');
+    const statusText = document.getElementById('bootStatusText');
+    if (!bootScreen) return;
+
+    barFill.style.width = "0%";
+    statusText.textContent = "起動準備中・・・0%";
+
+    setTimeout(() => {
+      let progress = 0;
+      const stepTimer = setInterval(() => {
+        progress += Math.floor(Math.random() * 4) + 3;
+        if (progress > 100) progress = 100;
+        barFill.style.width = progress + "%";
+
+        if (progress < 40) statusText.textContent = "システム初期化中・・・" + progress + "%";
+        else if (progress < 90) statusText.textContent = "時間合わせ処理中・・・" + progress + "%";
+        else statusText.textContent = "起動準備完了・・・" + progress + "%";
+
+        if (progress >= 100) {
+          clearInterval(stepTimer);
+          setTimeout(() => { bootScreen.style.display = "none"; }, 180);
+        }
+      }, 45);
+    }, 300);
+  }
+
+  function calculateStreak() {
+    const manualStreak = localStorage.getItem('sanaru_manual_streak');
+    if (manualStreak !== null) return parseInt(manualStreak, 10);
+    const studiedKeys = JSON.parse(localStorage.getItem('sanaru_studied_keys') || '[]');
+    if (studiedKeys.length === 0) return 0;
+
+    const now = new Date();
+    const todayKey = now.getFullYear() + "-" + (now.getMonth() + 1) + "-" + now.getDate();
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    const yesterdayKey = yesterday.getFullYear() + "-" + (yesterday.getMonth() + 1) + "-" + yesterday.getDate();
+
+    let checkDate = null;
+    if (studiedKeys.includes(todayKey)) checkDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    else if (studiedKeys.includes(yesterdayKey)) checkDate = yesterday;
+    else return 0;
+
+    let count = 0;
+    while (true) {
+      const k = checkDate.getFullYear() + "-" + (checkDate.getMonth() + 1) + "-" + checkDate.getDate();
+      if (studiedKeys.includes(k)) {
+        count++;
+        checkDate = new Date(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate() - 1);
+      } else break;
+    }
+    return count;
+  }
+
+  function getMonthMins() {
+    const val = localStorage.getItem('sanaru_month_mins');
+    return val !== null ? parseInt(val, 10) : parseInt(localStorage.getItem('sanaru_total_mins') || '0', 10);
+  }
+
+  function getWeekMins() {
+    const val = localStorage.getItem('sanaru_week_mins');
+    return val !== null ? parseInt(val, 10) : parseInt(localStorage.getItem('sanaru_total_mins') || '0', 10);
+  }
+
+    function buildBackupString() {
+    return JSON.stringify({
+      month_mins: getMonthMins(),
+      week_mins: getWeekMins(),
+      studied_keys: JSON.parse(localStorage.getItem('sanaru_studied_keys') || '[]'),
+      manual_streak: localStorage.getItem('sanaru_manual_streak'),
+      schedule_events: getScheduleEvents(),
+      info_items: getInfoItems()
+    });
+  }
+
+  function openSettingsModal() {
+    const mMins = getMonthMins();
+    const wMins = getWeekMins();
+    document.getElementById('editMonthHours').value = Math.floor(mMins / 60);
+    document.getElementById('editMonthMins').value = mMins % 60;
+    document.getElementById('editWeekHours').value = Math.floor(wMins / 60);
+    document.getElementById('editWeekMins').value = wMins % 60;
+    document.getElementById('editStreakDays').value = calculateStreak();
+    document.getElementById('backupCodeBox').value = buildBackupString();
+    renderInfoEditList();
+    document.getElementById('settingsModal').style.display = 'flex';
+  }
+
+  function closeSettingsModal() { document.getElementById('settingsModal').style.display = 'none'; }
+
+  function saveAdjustedTimes() {
+    const mh = Math.max(0, parseInt(document.getElementById('editMonthHours').value || '0', 10));
+    const mm = Math.max(0, Math.min(59, parseInt(document.getElementById('editMonthMins').value || '0', 10)));
+    const wh = Math.max(0, parseInt(document.getElementById('editWeekHours').value || '0', 10));
+    const wm = Math.max(0, Math.min(59, parseInt(document.getElementById('editWeekMins').value || '0', 10)));
+    localStorage.setItem('sanaru_month_mins', String(mh * 60 + mm));
+    localStorage.setItem('sanaru_week_mins', String(wh * 60 + wm));
+    renderProfileStats();
+    document.getElementById('backupCodeBox').value = buildBackupString();
+    alert("今月・今週の学習時間をそれぞれ反映しました。");
+  }
+
+  function saveAdjustedStreak() {
+    const days = Math.max(0, parseInt(document.getElementById('editStreakDays').value || '0', 10));
+    localStorage.setItem('sanaru_manual_streak', String(days));
+    renderProfileStats();
+    document.getElementById('backupCodeBox').value = buildBackupString();
+    alert("連続学習日数を「" + days + "日」に設定しました。");
+  }
+
+  function resetStreakToAuto() {
+    localStorage.removeItem('sanaru_manual_streak');
+    const autoVal = calculateStreak();
+    document.getElementById('editStreakDays').value = autoVal;
+    renderProfileStats();
+    document.getElementById('backupCodeBox').value = buildBackupString();
+    alert("自動計算（現在 " + autoVal + "日）に戻しました。");
+  }
+
+  function copyBackupCode() {
+    const box = document.getElementById('backupCodeBox');
+    box.select();
+    box.setSelectionRange(0, 99999);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(box.value).then(() => alert("コピーしました。")).catch(() => { document.execCommand('copy'); alert("コピーしました。"); });
+    } else { document.execCommand('copy'); alert("コピーしました。"); }
+  }
+
+  function restoreBackupCode() {
+    const raw = document.getElementById('backupCodeBox').value.trim();
+    if (!raw) { alert("復元するバックアップデータを貼り付けてください。"); return; }
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.studied_keys)) {
+      if (Array.isArray(parsed.info_items)) saveInfoItems(parsed.info_items);
+        localStorage.setItem('sanaru_month_mins', String(parsed.month_mins || 0));
+        localStorage.setItem('sanaru_week_mins', String(parsed.week_mins || 0));
+        localStorage.setItem('sanaru_studied_keys', JSON.stringify(parsed.studied_keys));
+        if (parsed.manual_streak !== null && parsed.manual_streak !== undefined) localStorage.setItem('sanaru_manual_streak', String(parsed.manual_streak));
+        else localStorage.removeItem('sanaru_manual_streak');
+        if (Array.isArray(parsed.schedule_events)) saveScheduleEventsList(parsed.schedule_events);
+        renderProfileStats();
+        renderCalendar();
+        alert("バックアップから復元しました！");
+        closeSettingsModal();
+      } else alert("形式が正しくありません。");
+    } catch (e) { alert("復元できませんでした。"); }
+  }
+
+  function resetAllData() {
+    if (confirm("学習時間・スケジュール・カレンダーをすべて初期化しますか？")) {
+      localStorage.clear();
+      location.reload();
+    }
+  }
+  // ============================================================================
+  // ★ 内蔵スケジュール機能（月/週・丸印反映・日付選択・ドラム時間設定）
+  // ============================================================================
+  let schedYear = new Date().getFullYear();
+  let schedMonth = new Date().getMonth() + 1;
+  let schedWeekStart = null;
+  let schedViewMode = 'month';
+
+  let selCat = 'self';
+  let selYear = schedYear;
+  let selMonth = schedMonth;
+  let selectedDateKeys = [];
+
+  let editingEventId = null;
+  let editingTargetDates = [];
+  let drumState = { sh: 10, sm: 0, eh: 11, em: 0 };
+
+  function openScheduleScreen() {
+    const loader = document.getElementById('loadingOverlay');
+    loader.style.display = 'flex';
+    setTimeout(() => {
+      loader.style.display = 'none';
+      const now = new Date();
+      schedYear = now.getFullYear();
+      schedMonth = now.getMonth() + 1;
+      schedWeekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+      renderScheduleGrid();
+      document.getElementById('scheduleScreen').style.display = 'flex';
+    }, 500);
+  }
+
+  function closeScheduleScreen() {
+    document.getElementById('scheduleScreen').style.display = 'none';
+    syncTodayPlansToMain();
+  }
+
+  function refreshSchedule() {
+    const loader = document.getElementById('loadingOverlay');
+    loader.style.display = 'flex';
+    renderScheduleGrid();
+    setTimeout(() => { loader.style.display = 'none'; }, 500);
+  }
+
+  function setSchedView(mode) {
+    schedViewMode = mode;
+    document.getElementById('btnViewMonth').classList.toggle('active', mode === 'month');
+    document.getElementById('btnViewWeek').classList.toggle('active', mode === 'week');
+    renderScheduleGrid();
+  }
+
+  function moveSchedPeriod(dir) {
+    if (schedViewMode === 'month') {
+      schedMonth += dir;
+      if (schedMonth < 1) { schedMonth = 12; schedYear--; }
+      else if (schedMonth > 12) { schedMonth = 1; schedYear++; }
+    } else {
+      schedWeekStart = new Date(schedWeekStart.getFullYear(), schedWeekStart.getMonth(), schedWeekStart.getDate() + dir * 7);
+      schedYear = schedWeekStart.getFullYear();
+      schedMonth = schedWeekStart.getMonth() + 1;
+    }
+    renderScheduleGrid();
+  }
+
+    function renderScheduleGrid() {
+    const titleEl = document.getElementById('schedYmTitle');
+    const tbody = document.getElementById('schedCalBody');
+    tbody.innerHTML = '';
+    const events = getScheduleEvents();
+    const today = getTodayInfo();
+    const studiedKeys = JSON.parse(localStorage.getItem('sanaru_studied_keys') || '[]');
+
+    if (schedViewMode === 'month') {
+      titleEl.textContent = schedYear + "年" + schedMonth + "月";
+      const firstDow = new Date(schedYear, schedMonth - 1, 1).getDay();
+      const daysInM = new Date(schedYear, schedMonth, 0).getDate();
+      const prevDays = new Date(schedYear, schedMonth - 1, 0).getDate();
+      let dCount = 1, nextD = 1;
+
+      for (let r = 0; r < 5; r++) {
+        const tr = document.createElement('tr');
+        for (let c = 0; c < 7; c++) {
+          const td = document.createElement('td');
+          const idx = r * 7 + c;
+          let cellY = schedYear, cellM = schedMonth, cellD = 1, isOther = false;
+          if (idx < firstDow) {
+            cellD = prevDays - (firstDow - 1 - idx);
+            cellM = schedMonth - 1;
+            if (cellM < 1) { cellM = 12; cellY--; }
+            isOther = true;
+          } else if (dCount <= daysInM) {
+            cellD = dCount++;
+          } else {
+            cellD = nextD++;
+            cellM = schedMonth + 1;
+            if (cellM > 12) { cellM = 1; cellY++; }
+            isOther = true;
+          }
+          const dKey = cellY + "-" + cellM + "-" + cellD;
+          if (isOther) td.classList.add('other-m');
+          if (dKey === today.key) td.classList.add('today-highlight');
+
+          const dayEvs = events.filter(ev => ev.date === dKey);
+          const homeEv = dayEvs.find(ev => ev.cat === 'home');
+          const otherEvs = dayEvs.filter(ev => ev !== homeEv);
+
+          // 1行目：日付の数字 ＋ 家庭学習ピンク帯（横並び）
+          const topRow = document.createElement('div');
+          topRow.className = 'sched-cell-top';
+          const numSpan = document.createElement('span');
+          numSpan.className = studiedKeys.includes(dKey) ? 'sched-day-num studied-mark' : 'sched-day-num';
+          numSpan.textContent = cellD;
+          topRow.appendChild(numSpan);
+
+          if (homeEv) {
+            const hBar = document.createElement('div');
+            hBar.className = 'sched-home-inline';
+            const hTime = homeEv.allDay ? homeEv.title : (homeEv.start + "-" + homeEv.end);
+            hBar.innerHTML = '<span class="sched-home-dot"></span><span>' + hTime + '</span>';
+            hBar.onclick = (e) => { e.stopPropagation(); openEditEventForm(homeEv.id); };
+            topRow.appendChild(hBar);
+          }
+          td.appendChild(topRow);
+
+          // 2行目以降：さなる・自分・学校などの予定帯（時間とタイトルを詰めて表示）
+          otherEvs.forEach(ev => {
+            const bar = document.createElement('div');
+            bar.className = 'sched-ev-bar';
+            bar.style.backgroundColor = (CAT_CONFIG[ev.cat] || CAT_CONFIG.self).color;
+            const timeStr = ev.allDay ? "" : (ev.start + "-" + ev.end);
+            bar.textContent = timeStr + ev.title;
+            bar.onclick = (e) => { e.stopPropagation(); openEditEventForm(ev.id); };
+            td.appendChild(bar);
+          });
+
+          td.onclick = () => {
+            selCat = 'self';
+            editingEventId = null;
+            editingTargetDates = [dKey];
+            openEventFormUI(null);
+          };
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+    } else {
+      titleEl.textContent = schedYear + "年" + schedMonth + "月（週）";
+      const tr = document.createElement('tr');
+      for (let c = 0; c < 7; c++) {
+        const dObj = new Date(schedWeekStart.getFullYear(), schedWeekStart.getMonth(), schedWeekStart.getDate() + c);
+        const dKey = dObj.getFullYear() + "-" + (dObj.getMonth() + 1) + "-" + dObj.getDate();
+        const td = document.createElement('td');
+        if (dKey === today.key) td.classList.add('today-highlight');
+
+        const dayEvs = events.filter(ev => ev.date === dKey);
+        const homeEv = dayEvs.find(ev => ev.cat === 'home');
+        const otherEvs = dayEvs.filter(ev => ev !== homeEv);
+
+        const topRow = document.createElement('div');
+        topRow.className = 'sched-cell-top';
+        const numSpan = document.createElement('span');
+        numSpan.className = 'sched-day-num';
+        numSpan.textContent = (dObj.getMonth() + 1) + '/' + dObj.getDate();
+        topRow.appendChild(numSpan);
+
+        if (homeEv) {
+          const hBar = document.createElement('div');
+          hBar.className = 'sched-home-inline';
+          const hTime = homeEv.allDay ? homeEv.title : (homeEv.start + "-" + homeEv.end);
+          hBar.innerHTML = '<span class="sched-home-dot"></span><span>' + hTime + '</span>';
+          hBar.onclick = (e) => { e.stopPropagation(); openEditEventForm(homeEv.id); };
+          topRow.appendChild(hBar);
+        }
+        td.appendChild(topRow);
+
+        otherEvs.forEach(ev => {
+          const bar = document.createElement('div');
+          bar.className = 'sched-ev-bar';
+          bar.style.backgroundColor = (CAT_CONFIG[ev.cat] || CAT_CONFIG.self).color;
+          bar.textContent = (ev.allDay ? "" : (ev.start + "-" + ev.end)) + ev.title;
+          bar.onclick = (e) => { e.stopPropagation(); openEditEventForm(ev.id); };
+          td.appendChild(bar);
+        });
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+  function openDateSelect(cat) {
+    selCat = cat;
+    selYear = schedYear;
+    selMonth = schedMonth;
+    selectedDateKeys = [];
+    const cfg = CAT_CONFIG[cat];
+    document.getElementById('dateSelHeader').style.backgroundColor = cfg.color;
+    document.getElementById('dateSelSubmitBtn').style.backgroundColor = cfg.color;
+    renderDateSelGrid();
+    document.getElementById('dateSelectScreen').style.display = 'flex';
+  }
+
+  function closeDateSelect() { document.getElementById('dateSelectScreen').style.display = 'none'; }
+
+  function moveDateSelMonth(dir) {
+    selMonth += dir;
+    if (selMonth < 1) { selMonth = 12; selYear--; }
+    else if (selMonth > 12) { selMonth = 1; selYear++; }
+    renderDateSelGrid();
+  }
+
+  function renderDateSelGrid() {
+    document.getElementById('dateSelYmLabel').textContent = selYear + "年" + selMonth + "月";
+    const tbody = document.getElementById('dateSelBody');
+    tbody.innerHTML = '';
+    const firstDow = new Date(selYear, selMonth - 1, 1).getDay();
+    const daysInM = new Date(selYear, selMonth, 0).getDate();
+    let dCount = 1;
+
+    for (let r = 0; r < 5; r++) {
+      const tr = document.createElement('tr');
+      for (let c = 0; c < 7; c++) {
+        const td = document.createElement('td');
+        const idx = r * 7 + c;
+        if (idx >= firstDow && dCount <= daysInM) {
+          const d = dCount++;
+          const dKey = selYear + "-" + selMonth + "-" + d;
+          td.textContent = d;
+          if (selectedDateKeys.includes(dKey)) td.classList.add('selected-day');
+          td.onclick = () => {
+            if (selectedDateKeys.includes(dKey)) selectedDateKeys = selectedDateKeys.filter(k => k !== dKey);
+            else selectedDateKeys.push(dKey);
+            renderDateSelGrid();
+          };
+        }
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+
+  function proceedToEventForm() {
+    if (!selectedDateKeys || selectedDateKeys.length === 0) {
+      alert("カレンダーから日付を選択してください。");
+      return;
+    }
+    editingEventId = null;
+    editingTargetDates = selectedDateKeys.slice();
+    closeDateSelect();
+    openEventFormUI(null);
+  }
+
+  function openEditEventForm(evId) {
+    const ev = getScheduleEvents().find(x => x.id === evId);
+    if (!ev) return;
+    editingEventId = ev.id;
+    selCat = ev.cat;
+    editingTargetDates = [ev.date];
+    openEventFormUI(ev);
+  }
+
+  function openEventFormUI(existingEv) {
+    const cfg = CAT_CONFIG[selCat] || CAT_CONFIG.self;
+    document.getElementById('evFormHeader').style.backgroundColor = cfg.color;
+    document.getElementById('evSaveBtn').style.backgroundColor = cfg.color;
+    document.getElementById('evDeleteBtn').style.backgroundColor = cfg.color;
+    document.getElementById('evDeleteBtn').style.display = existingEv ? 'inline-block' : 'none';
+
+    if (existingEv) {
+      const parts = existingEv.date.split('-');
+      const dispDate = parts + "/" + String(parts).padStart(2,'0') + "/" + String(parts).padStart(2,'0');
+      document.getElementById('evFormTitleBar').textContent = "予定内容修正 (" + dispDate + ")";
+      document.getElementById('evTitleInput').value = existingEv.title;
+      document.getElementById('evMemoInput').value = existingEv.memo || "";
+      document.getElementById('evAllDayCheck').checked = !!existingEv.allDay;
+      document.getElementById('evCountdownCheck').checked = !!existingEv.countdown;
+      const sp = (existingEv.start || "10:00").split(':');
+      const ep = (existingEv.end || "11:00").split(':');
+      drumState = {
+        sh: parseInt(sp, 10) || 10,
+        sm: parseInt(sp, 10) || 0,
+        eh: parseInt(ep, 10) || 11,
+        em: parseInt(ep, 10) || 0
+      };
+    } else {
+      document.getElementById('evFormTitleBar').textContent = "予定内容登録（" + cfg.name + "）";
+      document.getElementById('evTitleInput').value = cfg.defaultTitle;
+      document.getElementById('evMemoInput').value = "";
+      document.getElementById('evAllDayCheck').checked = false;
+      document.getElementById('evCountdownCheck').checked = true;
+      const now = new Date();
+      drumState = {
+        sh: now.getHours(),
+        sm: now.getMinutes(),
+        eh: (now.getHours() + 1) % 24,
+        em: now.getMinutes()
+      };
+    }
+    updateDrumDisplay();
+    toggleAllDayCheck();
+    document.getElementById('eventFormScreen').style.display = 'flex';
+  }
+
+  function closeEventForm() { document.getElementById('eventFormScreen').style.display = 'none'; }
+
+  function toggleAllDayCheck() {
+    const isAll = document.getElementById('evAllDayCheck').checked;
+    document.getElementById('clockDrumsWrap').style.opacity = isAll ? "0.35" : "1";
+    document.getElementById('clockDrumsWrap').style.pointerEvents = isAll ? "none" : "auto";
+  }
+
+  function stepDrum(key, delta) {
+    if (key === 'sh' || key === 'eh') drumState[key] = (drumState[key] + delta + 24) % 24;
+    else drumState[key] = (drumState[key] + delta + 60) % 60;
+    updateDrumDisplay();
+  }
+
+  function updateDrumDisplay() {
+    document.getElementById('drumSh').textContent = String(drumState.sh).padStart(2, '0');
+    document.getElementById('drumSm').textContent = String(drumState.sm).padStart(2, '0');
+    document.getElementById('drumEh').textContent = String(drumState.eh).padStart(2, '0');
+    document.getElementById('drumEm').textContent = String(drumState.em).padStart(2, '0');
+  }
+
+  function saveScheduleEvent() {
+    const title = document.getElementById('evTitleInput').value.trim() || (CAT_CONFIG[selCat].name + "の予定");
+    const memo = document.getElementById('evMemoInput').value.trim();
+    const allDay = document.getElementById('evAllDayCheck').checked;
+    const countdown = document.getElementById('evCountdownCheck').checked;
+    const startStr = String(drumState.sh).padStart(2,'0') + ":" + String(drumState.sm).padStart(2,'0');
+    const endStr = String(drumState.eh).padStart(2,'0') + ":" + String(drumState.em).padStart(2,'0');
+
+    let list = getScheduleEvents();
+    if (editingEventId) {
+      list = list.map(ev => ev.id === editingEventId ? Object.assign({}, ev, { title, memo, allDay, countdown, start: startStr, end: endStr }) : ev);
+    } else {
+      editingTargetDates.forEach((dKey, i) => {
+        list.push({
+          id: "ev_" + Date.now() + "_" + i,
+          date: dKey,
+          cat: selCat,
+          title: title,
+          memo: memo,
+          allDay: allDay,
+          countdown: countdown,
+          start: startStr,
+          end: endStr
+        });
+      });
+    }
+    saveScheduleEventsList(list);
+    closeEventForm();
+    renderScheduleGrid();
+  }
+
+  function deleteScheduleEvent() {
+    if (!editingEventId) return;
+    if (confirm("この予定を削除しますか？")) {
+      const list = getScheduleEvents().filter(ev => ev.id !== editingEventId);
+      saveScheduleEventsList(list);
+      closeEventForm();
+      renderScheduleGrid();
+    }
+  }
+
+    function syncTodayPlansToMain() {
+    const today = getTodayInfo();
+    const todayEvs = getScheduleEvents().filter(ev => ev.date === today.key && ev.cat !== 'home');
+    const box = document.getElementById('todayPlansBox');
+    const headerNext = document.getElementById('headerNextSchedule');
+
+    if (box) {
+      box.innerHTML = '';
+      todayEvs.forEach(ev => {
+        const div = document.createElement('div');
+        div.className = 'today-plan-item';
+        const timeText = ev.allDay ? "終日" : ev.start;
+        div.innerHTML = '<span class="today-plan-time">' + timeText + '</span><span class="today-plan-title">' + ev.title + '</span>';
+        box.appendChild(div);
+      });
+    }
+
+    const countdownEvs = todayEvs.filter(ev => ev.countdown && !ev.allDay).sort((a,b) => a.start.localeCompare(b.start));
+    if (headerNext) {
+      headerNext.textContent = countdownEvs.length > 0 ? countdownEvs.start : "予定なし";
+    }
+  }
+  function getTodayInfo() {
+    const now = new Date();
+    const weekNames = ["日", "月", "火", "水", "木", "金", "土"];
+    return {
+      year: now.getFullYear(),
+      month: now.getMonth() + 1,
+      day: now.getDate(),
+      week: weekNames[now.getDay()],
+      key: now.getFullYear() + "-" + (now.getMonth() + 1) + "-" + now.getDate()
+    };
+  }
+
+  function updateHeaderDate() {
+    const t = getTodayInfo();
+    const badge = document.getElementById('headerDateBadge');
+    if (badge) badge.textContent = t.month + "月" + t.day + "日（" + t.week + "）";
+  }
+
+  function moveWithLoading(targetUrl) {
+    const loader = document.getElementById('loadingOverlay');
+    loader.style.display = 'flex';
+    const newTab = window.open('about:blank', '_blank');
+    setTimeout(() => {
+      loader.style.display = 'none';
+      if (newTab) newTab.location.href = targetUrl;
+      else window.open(targetUrl, '_blank');
+    }, 1000);
+  }
+
+  function openFilebox() { moveWithLoading(FILEBOX_URL); }
+  function openGradeEntry() { moveWithLoading(GRADE_ENTRY_URL); }
+
+  function runUpdate() {
+    const loader = document.getElementById('loadingOverlay');
+    loader.style.display = 'flex';
+    updateHeaderDate();
+    renderCalendar();
+    renderProfileStats();
+    syncTodayPlansToMain();
+    setTimeout(() => { loader.style.display = 'none'; }, 1000);
+  }
+
+  function closeTab() {
+    if (confirm("終了しますか？")) {
+      window.open('', '_self', '');
+      window.close();
+      setTimeout(() => {
+        document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100dvh;background:#1e293b;color:#fff;font-size:18px;font-weight:bold;">終了しました。ブラウザのタブを閉じてください。</div>';
+      }, 200);
+    }
+  }
+
+  const initToday = getTodayInfo();
+  let viewYear = initToday.year;
+  let viewMonth = initToday.month;
+
+  function renderCalendar() {
+    const today = getTodayInfo();
+    const label = document.getElementById('calMonthLabel');
+    label.textContent = (viewYear === today.year) ? (viewMonth + "月") : (viewYear + "年" + viewMonth + "月");
+    const tbody = document.getElementById('calBody');
+    tbody.innerHTML = '';
+    const firstDayOfWeek = new Date(viewYear, viewMonth - 1, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
+    const prevMonthDays = new Date(viewYear, viewMonth - 1, 0).getDate();
+    const studiedKeys = JSON.parse(localStorage.getItem('sanaru_studied_keys') || '[]');
+    let dayCounter = 1, nextMonthDay = 1;
+
+    for (let row = 0; row < 6; row++) {
+      const tr = document.createElement('tr');
+      for (let col = 0; col < 7; col++) {
+        const td = document.createElement('td');
+        if (col === 6) td.classList.add('sat-col');
+        const cellIndex = row * 7 + col;
+        if (cellIndex < firstDayOfWeek) {
+          const prevDay = prevMonthDays - (firstDayOfWeek - 1 - cellIndex);
+          td.innerHTML = '<span class="day-circle other-month">' + prevDay + '</span>';
+        } else if (dayCounter <= daysInMonth) {
+          const d = dayCounter;
+          const isToday = (viewYear === today.year && viewMonth === today.month && d === today.day);
+          const dateKey = viewYear + "-" + viewMonth + "-" + d;
+          const isStudied = studiedKeys.includes(dateKey);
+          if (isToday) td.classList.add('today-cell');
+          const classes = ['day-circle'];
+          if (isStudied) classes.push('studied-mark');
+          td.innerHTML = '<span class="' + classes.join(' ') + '">' + d + '</span>';
+          dayCounter++;
+        } else {
+          td.innerHTML = '<span class="day-circle other-month">' + nextMonthDay + '</span>';
+          nextMonthDay++;
+        }
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+
+  function changeMonth(offset) {
+    viewMonth += offset;
+    if (viewMonth < 1) { viewMonth = 12; viewYear--; }
+    else if (viewMonth > 12) { viewMonth = 1; viewYear++; }
+    renderCalendar();
+  }
+
+  function resetToToday() {
+    const today = getTodayInfo();
+    viewYear = today.year;
+    viewMonth = today.month;
+    renderCalendar();
+  }
+
+  let timerInterval = null;
+  function formatMinutesText(totalMins) { return Math.floor(totalMins / 60) + "時間" + (totalMins % 60) + "分"; }
+  function formatHourMin(elapsedSec) {
+    const totalMins = Math.floor(elapsedSec / 60);
+    return Math.floor(totalMins / 60) + ":" + String(totalMins % 60).padStart(2, '0');
+  }
+
+  function renderProfileStats() {
+    const mMins = getMonthMins();
+    const wMins = getWeekMins();
+    const streak = calculateStreak();
+    const studiedKeys = JSON.parse(localStorage.getItem('sanaru_studied_keys') || '[]');
+    const slot = document.getElementById('profileSlot');
+    if (mMins > 0 || wMins > 0 || streak > 0 || studiedKeys.length > 0) {
+      slot.innerHTML = '<div class="stat-row"><div>今月の合計学習時間</div><div class="stat-val">' + formatMinutesText(mMins) + '</div></div>'
+                     + '<div class="stat-row"><div>今週の累計学習時間</div><div class="stat-val">' + formatMinutesText(wMins) + '</div></div>'
+                     + '<div class="stat-row"><div>連続学習日数</div><div class="stat-val">' + streak + '</div></div>';
+    }
+  }
+
+  function startTimerLoop(startTimeMs) {
+    const btn = document.getElementById('studyStartBtn');
+    const display = document.getElementById('timerDisplay');
+    const label = document.getElementById('timerLabel');
+    btn.textContent = '学習終了';
+    btn.classList.add('active');
+    label.textContent = '開始から';
+    const updateDisplay = () => {
+      const elapsedSec = Math.max(0, Math.floor((Date.now() - startTimeMs) / 1000));
+      display.textContent = formatHourMin(elapsedSec);
+    };
+    updateDisplay();
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(updateDisplay, 5000);
+  }
+
+  function toggleStudy() {
+    const today = getTodayInfo();
+    const savedStart = localStorage.getItem('sanaru_study_start');
+    if (!savedStart) {
+      const now = Date.now();
+      localStorage.setItem('sanaru_study_start', String(now));
+      localStorage.setItem('sanaru_start_key', today.key);
+      startTimerLoop(now);
+    } else {
+      const startMs = parseInt(savedStart, 10);
+      const endMs = Date.now();
+      const elapsedSec = Math.max(0, Math.floor((endMs - startMs) / 1000));
+      const addedMins = Math.max(1, Math.floor(elapsedSec / 60));
+
+      localStorage.setItem('sanaru_month_mins', String(getMonthMins() + addedMins));
+      localStorage.setItem('sanaru_week_mins', String(getWeekMins() + addedMins));
+
+      const startKey = localStorage.getItem('sanaru_start_key') || today.key;
+      const endKey = today.key;
+      const studiedKeys = JSON.parse(localStorage.getItem('sanaru_studied_keys') || '[]');
+      if (!studiedKeys.includes(startKey)) studiedKeys.push(startKey);
+      if (!studiedKeys.includes(endKey)) studiedKeys.push(endKey);
+      localStorage.setItem('sanaru_studied_keys', JSON.stringify(studiedKeys));
+      localStorage.removeItem('sanaru_manual_streak');
+
+      const sDate = new Date(startMs);
+      const eDate = new Date(endMs);
+      const sTime = String(sDate.getHours()).padStart(2,'0') + ":" + String(sDate.getMinutes()).padStart(2,'0');
+      const eTime = String(eDate.getHours()).padStart(2,'0') + ":" + String(eDate.getMinutes()).padStart(2,'0');
+      const evList = getScheduleEvents();
+      evList.push({ id: "ev_home_" + endMs, date: endKey, cat: "home", title: "家庭学習", memo: "", allDay: false, countdown: false, start: sTime, end: eTime });
+      saveScheduleEventsList(evList);
+
+      localStorage.removeItem('sanaru_study_start');
+      localStorage.removeItem('sanaru_start_key');
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+
+      const btn = document.getElementById('studyStartBtn');
+      btn.textContent = '学習開始';
+      btn.classList.remove('active');
+      document.getElementById('timerLabel').textContent = 'あと';
+      document.getElementById('timerDisplay').textContent = '-:-';
+      renderProfileStats();
+      renderCalendar();
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    renderInfoPanel();
+    runBootSequence();
+    updateHeaderDate();
+    renderProfileStats();
+    renderCalendar();
+    syncTodayPlansToMain();
+    const savedStart = localStorage.getItem('sanaru_study_start');
+    if (savedStart) startTimerLoop(parseInt(savedStart, 10));
+  });
+   // ============================================================================
+  // ★ 内蔵「解説カメラ」（起動・内/外カメラ切替・停止）
+  // ============================================================================
+  let currentCamStream = null;
+  let useFrontCamera = false;
+
+  async function startCameraStream() {
+    if (currentCamStream) {
+      currentCamStream.getTracks().forEach(track => track.stop());
+      currentCamStream = null;
+    }
+    const videoEl = document.getElementById('explainCamVideo');
+    const facing = useFrontCamera ? 'user' : 'environment';
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing },
+        audio: false
+      });
+      currentCamStream = stream;
+      videoEl.srcObject = stream;
+    } catch (err) {
+      try {
+        const fallbackStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        currentCamStream = fallbackStream;
+        videoEl.srcObject = fallbackStream;
+      } catch (e) {
+        alert("カメラの起動が許可されていないか、カメラが見つかりませんでした。Safariの設定でカメラを許可してください。");
+      }
+    }
+  }
+
+  function openExplainCamera() {
+    const loader = document.getElementById('loadingOverlay');
+    loader.style.display = 'flex';
+    setTimeout(() => {
+      loader.style.display = 'none';
+      document.getElementById('explainCamWindow').style.display = 'flex';
+      startCameraStream();
+    }, 500);
+  }
+
+  function switchExplainCamera() {
+    useFrontCamera = !useFrontCamera;
+    startCameraStream();
+  }
+
+  function closeExplainCamera() {
+    if (currentCamStream) {
+      currentCamStream.getTracks().forEach(track => track.stop());
+      currentCamStream = null;
+    }
+    const videoEl = document.getElementById('explainCamVideo');
+    if (videoEl) videoEl.srcObject = null;
+    document.getElementById('explainCamWindow').style.display = 'none';
+  }
+   // ============================================================================
+  // ★ タイルボタンの1ページ目・2ページ目ループ切り替え
+  // ============================================================================
+  let currentTilePage = 1;
+
+  function stepTilePage(dir) {
+    currentTilePage = (currentTilePage === 1) ? 2 : 1;
+    const p1 = document.getElementById('tilePage1');
+    const p2 = document.getElementById('tilePage2');
+
+    if (currentTilePage === 1) {
+      p1.style.display = 'grid';
+      p2.style.display = 'none';
+    } else {
+      p1.style.display = 'none';
+      p2.style.display = 'grid';
+    }
+  }
+  // ============================================================================
+  // ★ 内蔵「BIGタイマー」（カウントダウン・停止・アラーム・終了・ドラッグ移動）
+  // ============================================================================
+  let bigTimerSec = 0;
+  let bigTimerInterval = null;
+
+  function renderBigTimerDisplay() {
+    const clockEl = document.getElementById('bigTimerClock');
+    if (clockEl) clockEl.style.color = "#1a1a1a";
+    const m = Math.floor(bigTimerSec / 60);
+    const s = bigTimerSec % 60;
+    document.getElementById('bigTimerClock').textContent =
+      String(m).padStart(2, '0') + " : " + String(s).padStart(2, '0');
+  }
+
+    function updateBigTimerThumbPosition(mins) {
+    const track = document.getElementById('bigTimerScrollTrack');
+    const thumb = document.getElementById('bigTimerScrollThumb');
+    if (!track || !thumb) return;
+    const maxTravel = Math.max(0, track.clientWidth - thumb.offsetWidth);
+    const ratio = Math.max(0, Math.min(99, mins)) / 99;
+    thumb.style.left = Math.round(maxTravel * ratio) + 'px';
+  }
+
+  function setBigTimerMinutes(mins) {
+    if (bigTimerInterval) return;
+    const clamped = Math.max(0, Math.min(99, mins));
+    const inputEl = document.getElementById('bigTimerMinInput');
+    inputEl.value = clamped > 0 ? clamped : '';
+    bigTimerSec = clamped * 60;
+    renderBigTimerDisplay();
+    updateBigTimerThumbPosition(clamped);
+  }
+
+  function onBigTimerInputChange() {
+    if (bigTimerInterval) return;
+    const val = Math.max(0, Math.min(99, parseInt(document.getElementById('bigTimerMinInput').value || '0', 10)));
+    setBigTimerMinutes(val);
+  }
+
+  function adjustBigTimerMins(delta) {
+    if (bigTimerInterval) return;
+    const current = parseInt(document.getElementById('bigTimerMinInput').value || '0', 10);
+    setBigTimerMinutes(current + delta);
+  }
+
+  function openBigTimer() {
+    const loader = document.getElementById('loadingOverlay');
+    loader.style.display = 'flex';
+    setTimeout(() => {
+      loader.style.display = 'none';
+      document.getElementById('bigTimerWindow').style.display = 'flex';
+    }, 400);
+  }
+
+      const bigTimerAudio = new Audio("Windows%20Background.wav");
+  bigTimerAudio.preload = "auto";
+
+  function unlockBigTimerAudio() {
+    try {
+      bigTimerAudio.muted = true;
+      const p = bigTimerAudio.play();
+      if (p !== undefined) {
+        p.then(() => {
+          bigTimerAudio.pause();
+          bigTimerAudio.currentTime = 0;
+          bigTimerAudio.muted = false;
+        }).catch(() => {
+          bigTimerAudio.muted = false;
+        });
+      }
+    } catch (e) {}
+  }
+
+  function playFallbackBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      for (let i = 0; i < 3; i++) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime + i * 0.25);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime + i * 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.25);
+        osc.stop(ctx.currentTime + i * 0.25 + 0.15);
+      }
+    } catch (e) {}
+  }
+
+  function playBigTimerBeep() {
+    try {
+      bigTimerAudio.muted = false;
+      bigTimerAudio.currentTime = 0;
+      const p = bigTimerAudio.play();
+      if (p !== undefined) {
+        p.catch(() => playFallbackBeep());
+      }
+    } catch (e) {
+      playFallbackBeep();
+    }
+  }
+
+  function toggleBigTimer() {
+    const runBtn = document.getElementById('bigTimerRunBtn');
+    const inputEl = document.getElementById('bigTimerMinInput');
+    const clockEl = document.getElementById('bigTimerClock');
+
+    if (bigTimerInterval) {
+      clearInterval(bigTimerInterval);
+      bigTimerInterval = null;
+      runBtn.textContent = "実 行";
+      inputEl.disabled = false;
+      return;
+    }
+
+    if (bigTimerSec <= 0) {
+      const mins = parseInt(inputEl.value || '0', 10);
+      if (mins <= 0) {
+        alert("設定時間（分）を入力してください。");
+        return;
+      }
+      bigTimerSec = mins * 60;
+      renderBigTimerDisplay();
+    }
+
+    unlockBigTimerAudio();
+    if (clockEl) clockEl.style.color = "#1a1a1a";
+    runBtn.textContent = "停 止";
+    inputEl.disabled = true;
+
+    bigTimerInterval = setInterval(() => {
+      bigTimerSec--;
+      if (bigTimerSec <= 0) {
+        bigTimerSec = 0;
+        renderBigTimerDisplay();
+        if (clockEl) clockEl.style.color = "#dc2626";
+        clearInterval(bigTimerInterval);
+        bigTimerInterval = null;
+        runBtn.textContent = "実 行";
+        inputEl.disabled = false;
+        playBigTimerBeep();
+      } else {
+        renderBigTimerDisplay();
+      }
+    }, 1000);
+  }
+  function closeBigTimer() {
+    if (bigTimerInterval) {
+      clearInterval(bigTimerInterval);
+      bigTimerInterval = null;
+    }
+    const clockEl = document.getElementById('bigTimerClock');
+    if (clockEl) clockEl.style.color = "#1a1a1a";
+    document.getElementById('bigTimerRunBtn').textContent = "実 行";
+    document.getElementById('bigTimerMinInput').disabled = false;
+    document.getElementById('bigTimerWindow').style.display = 'none';
+  }
+
+  (function enableBigTimerScrollbarSlider() {
+    const track = document.getElementById('bigTimerScrollTrack');
+    const thumb = document.getElementById('bigTimerScrollThumb');
+    if (!track || !thumb) return;
+
+    let isSliding = false;
+
+    function calcMinutesFromClientX(clientX) {
+      const rect = track.getBoundingClientRect();
+      const thumbW = thumb.offsetWidth || 34;
+      const maxTravel = Math.max(1, rect.width - thumbW);
+      const pos = Math.max(0, Math.min(maxTravel, clientX - rect.left - thumbW / 2));
+      return Math.round((pos / maxTravel) * 99);
+    }
+
+    track.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (bigTimerInterval) return;
+      isSliding = true;
+      track.setPointerCapture(e.pointerId);
+      setBigTimerMinutes(calcMinutesFromClientX(e.clientX));
+    });
+
+    track.addEventListener('pointermove', (e) => {
+      if (!isSliding) return;
+      e.stopPropagation();
+      setBigTimerMinutes(calcMinutesFromClientX(e.clientX));
+    });
+
+    const stopSlide = () => { isSliding = false; };
+    track.addEventListener('pointerup', stopSlide);
+    track.addEventListener('pointercancel', stopSlide);
+  })();
+
+  (function enableBigTimerDrag() {
+    const win = document.getElementById('bigTimerWindow');
+    if (!win) return;
+
+    let isDragging = false;
+    let startX = 0, startY = 0;
+    let origLeft = 0, origTop = 0;
+
+    win.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button') || e.target.closest('input') || e.target.closest('.bigtimer-scrollbar')) return;
+      isDragging = true;
+      const rect = win.getBoundingClientRect();
+      origLeft = rect.left;
+      origTop = rect.top;
+      startX = e.clientX;
+      startY = e.clientY;
+      win.setPointerCapture(e.pointerId);
+    });
+
+    win.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      const maxLeft = window.innerWidth - win.offsetWidth;
+      const maxTop = window.innerHeight - win.offsetHeight;
+      win.style.left = Math.max(0, Math.min(maxLeft, origLeft + dx)) + 'px';
+      win.style.top = Math.max(0, Math.min(maxTop, origTop + dy)) + 'px';
+    });
+
+    const stopDrag = () => { isDragging = false; };
+    win.addEventListener('pointerup', stopDrag);
+    win.addEventListener('pointercancel', stopDrag);
+  })();
+   // ============================================================================
+  // ★ インフォメーション（本物初期5項目 ＋ 設定からの追加・編集・リンク設定）
+  // ============================================================================
+  const DEFAULT_INFO_ITEMS = [
+    { title: "第3回全国実力考査　結果閲覧サイト（カメラマーカー）", url: "" },
+    { title: "定期テスト模擬　範囲閲覧サイト", url: "" },
+    { title: "さなる生の心得・生徒規則について", url: "" },
+    { title: "第1回・第2回全国実力考査　結果閲覧サイト（まるレポ）", url: "" },
+    { title: "長久手中1宿題", url: "" }
+  ];
+
+  function getInfoItems() {
+    const raw = localStorage.getItem('sanaru_info_items');
+    if (!raw) return DEFAULT_INFO_ITEMS.slice();
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : DEFAULT_INFO_ITEMS.slice();
+    } catch (e) {
+      return DEFAULT_INFO_ITEMS.slice();
+    }
+  }
+
+  function saveInfoItems(list) {
+    localStorage.setItem('sanaru_info_items', JSON.stringify(list));
+    renderInfoPanel();
+    renderInfoEditList();
+  }
+
+  function renderInfoPanel() {
+    const box = document.getElementById('infoLinksBox');
+    if (!box) return;
+    const list = getInfoItems();
+    box.innerHTML = '';
+    list.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'info-link-row';
+      btn.textContent = item.title;
+      btn.onclick = () => {
+        if (item.url && item.url.trim() !== "") {
+          moveWithLoading(item.url.trim());
+        } else {
+          alert(item.title + "\n（設定変更からリンク先URLを設定できます）");
+        }
+      };
+      box.appendChild(btn);
+    });
+  }
+
+  function renderInfoEditList() {
+    const container = document.getElementById('infoEditList');
+    if (!container) return;
+    const list = getInfoItems();
+    container.innerHTML = '';
+    list.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.style.cssText = "display:flex;flex-direction:column;gap:3px;background:#fff;padding:6px;border:1px solid #cbd5e1;border-radius:4px;";
+      row.innerHTML =
+        '<div style="display:flex;gap:4px;align-items:center;">' +
+          '<input type="text" value="' + item.title.replace(/"/g, '&quot;') + '" onchange="updateInfoItem(' + idx + ', \'title\', this.value)" style="flex:1;font-size:12px;padding:3px 5px;border:1px solid #cbd5e1;border-radius:3px;">' +
+          '<button type="button" onclick="deleteInfoItem(' + idx + ')" style="background:#dc2626;color:#fff;border:none;border-radius:3px;padding:3px 7px;font-size:11px;font-weight:bold;cursor:pointer;">削除</button>' +
+        '</div>' +
+        '<input type="text" value="' + (item.url || '').replace(/"/g, '&quot;') + '" placeholder="リンクURL（https://...）" onchange="updateInfoItem(' + idx + ', \'url\', this.value)" style="width:100%;font-size:11px;padding:3px 5px;border:1px solid #e2e8f0;border-radius:3px;color:#2563eb;">';
+      container.appendChild(row);
+    });
+  }
+
+  function updateInfoItem(idx, key, val) {
+    const list = getInfoItems();
+    if (!list[idx]) return;
+    list[idx][key] = val;
+    localStorage.setItem('sanaru_info_items', JSON.stringify(list));
+    renderInfoPanel();
+  }
+
+  function addInfoItem() {
+    const titleEl = document.getElementById('newInfoTitle');
+    const urlEl = document.getElementById('newInfoUrl');
+    const title = titleEl.value.trim();
+    if (!title) {
+      alert("追加するタイトルを入力してください。");
+      return;
+    }
+    const list = getInfoItems();
+    list.push({ title: title, url: urlEl.value.trim() });
+    titleEl.value = '';
+    urlEl.value = '';
+    saveInfoItems(list);
+  }
+
+  function deleteInfoItem(idx) {
+    const list = getInfoItems();
+    list.splice(idx, 1);
+    saveInfoItems(list);
+  }
+
+  function resetInfoItems() {
+    if (confirm("インフォメーションを初期の5項目に戻しますか？")) {
+      localStorage.removeItem('sanaru_info_items');
+      renderInfoPanel();
+      renderInfoEditList();
+    }
+  }
+</script>
+</body>
+</html>
